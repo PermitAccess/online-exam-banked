@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/online-exam-service/message-service/message-service.iml" filepath="$PROJECT_DIR$/online-exam-service/message-service/message-service.iml" />
+      <module fileurl="file://$PROJECT_DIR$/online-exam-service/paper-service/paper-service.iml" filepath="$PROJECT_DIR$/online-exam-service/paper-service/paper-service.iml" />
+      <module fileurl="file://$PROJECT_DIR$/online-exam-service/scoring-service/scoring-service.iml" filepath="$PROJECT_DIR$/online-exam-service/scoring-service/scoring-service.iml" />
+    </modules>
+  </component>
+</project>

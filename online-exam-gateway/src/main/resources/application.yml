@@ -1,0 +1,46 @@
+server:
+  port: 8080 # 网关端口
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      routes:
+        # 1. 用户服务
+        - id: user_route
+          uri: lb://user-service
+          predicates:
+            - Path=/api/user/**
+          filters:
+            - StripPrefix=1
+
+        # 2. 考试服务 (包含监考接口)
+        - id: exam_route
+          uri: lb://exam-service
+          predicates:
+            - Path=/api/exam/**
+          filters:
+            - StripPrefix=1 # 关键：将 /api 去掉，保留 /exam/** 发送给后端
+
+        # 3. 试卷服务
+        - id: paper_route
+          uri: lb://paper-service
+          predicates:
+            - Path=/api/paper/**
+          filters:
+            - StripPrefix=1
+
+        # 4. 评分服务
+        - id: scoring_route
+          uri: lb://scoring-service
+          predicates:
+            - Path=/api/score/**
+          filters:
+            - StripPrefix=1
