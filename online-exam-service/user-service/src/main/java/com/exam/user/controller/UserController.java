@@ -16,7 +16,6 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-    // 获取用户列表
     @GetMapping("/list")
     public Result<List<User>> list(@RequestParam(required = false) String username, @RequestParam(required = false) Integer role) {
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
@@ -25,41 +24,48 @@ public class UserController {
         return Result.success(userService.list(wrapper));
     }
 
-    // 更新用户信息
     @PutMapping("/update")
     public Result<String> update(@RequestBody User user) {
-        user.setUpdateTime(new Date()); // 更新时间
+        user.setUpdateTime(new Date());
         userService.updateById(user);
         return Result.success("操作成功");
     }
 
-    // 登录接口
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@RequestBody LoginRequest loginRequest) {
         Map<String, Object> loginData = userService.login(loginRequest.getUsername(), loginRequest.getPassword());
         return Result.success(loginData);
     }
 
-    // 【核心新增：注册接口】
     @PostMapping("/register")
     public Result<String> register(@RequestBody User user) {
         if (user.getUsername() == null || user.getPassword() == null) {
             return Result.error(400, "用户名或密码不能为空");
         }
-
-        // 查重：防止用户名冲突
         long count = userService.count(new LambdaQueryWrapper<User>().eq(User::getUsername, user.getUsername()));
         if (count > 0) {
             return Result.error(400, "该用户名已被注册");
         }
-
-        // 补全系统要求的默认字段
-        user.setRole(1); // 默认角色：1-普通学生
-        user.setStatus(1); // 默认状态：1-正常
+        user.setRole(1);
+        user.setStatus(1);
         user.setCreateTime(new Date());
-
         userService.save(user);
         return Result.success("注册成功");
+    }
+
+    // 【本次新增：删除用户接口】
+    @DeleteMapping("/{id}")
+    public Result<String> delete(@PathVariable Long id) {
+        // 安全保护：防止误删超级管理员 super (ID为3)
+        if (id == 3L) {
+            return Result.error(400, "最高权限管理员账号不可删除！");
+        }
+        boolean success = userService.removeById(id);
+        if (success) {
+            return Result.success("删除成功");
+        } else {
+            return Result.error(500, "删除失败，用户可能已不存在");
+        }
     }
 
     @GetMapping("/status")
