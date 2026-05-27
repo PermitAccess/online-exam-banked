@@ -141,158 +141,17 @@ redis-server
 redis-server.exe
 ```
 
-### 4. 创建数据库
+### 4. 创建数据库（一键脚本）
 
-执行以下 SQL 语句创建 6 个独立数据库：
+项目根目录已提供 `init-database.sql`，一行命令即可创建全部 6 个数据库和所有表：
 
-```sql
-CREATE DATABASE IF NOT EXISTS online_exam_user DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS online_exam_exam DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS online_exam_paper DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS online_exam_scoring DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS online_exam_invigilation DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS online_exam_message DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```bash
+mysql -u root -p < init-database.sql
 ```
 
-项目启动后，MyBatis-Plus 会根据实体类自动创建表结构（首次启动需确认各服务配置中 `ddl-auto` 行为）。
+脚本执行完毕后会自动打印每个库的表数量以确认创建成功。
 
-**如果需要手动建表，各数据库所需表如下：**
-
-<details>
-<summary>点击展开建表 SQL</summary>
-
-```sql
--- ==================== online_exam_user ====================
-CREATE TABLE IF NOT EXISTS `user` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `username` VARCHAR(50) NOT NULL UNIQUE COMMENT '用户名',
-    `password` VARCHAR(255) NOT NULL COMMENT '密码',
-    `real_name` VARCHAR(50) COMMENT '真实姓名',
-    `role` INT DEFAULT 1 COMMENT '角色: 0=学生, 1=教师, 2=管理员',
-    `status` INT DEFAULT 1 COMMENT '状态: 0=禁用, 1=正常',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
--- ==================== online_exam_exam ====================
-CREATE TABLE IF NOT EXISTS `exam` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `title` VARCHAR(200) NOT NULL COMMENT '考试名称',
-    `start_time` DATETIME COMMENT '开始时间',
-    `end_time` DATETIME COMMENT '结束时间',
-    `description` TEXT COMMENT '考试说明',
-    `creator_id` BIGINT COMMENT '创建人ID',
-    `paper_id` BIGINT COMMENT '试卷ID',
-    `total_score` INT DEFAULT 100 COMMENT '总分',
-    `max_attempts` INT DEFAULT 1 COMMENT '最大尝试次数',
-    `duration` INT COMMENT '考试时长(分钟)',
-    `status` INT DEFAULT 0 COMMENT '状态',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `question` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `content` TEXT NOT NULL COMMENT '题目内容',
-    `option_a` VARCHAR(500) COMMENT '选项A',
-    `option_b` VARCHAR(500) COMMENT '选项B',
-    `option_c` VARCHAR(500) COMMENT '选项C',
-    `option_d` VARCHAR(500) COMMENT '选项D',
-    `answer` VARCHAR(500) COMMENT '答案',
-    `score` INT DEFAULT 0 COMMENT '分值',
-    `type` INT COMMENT '类型: 0=单选, 1=多选, 2=判断, 3=主观',
-    `difficulty` INT COMMENT '难度: 1=简单, 2=中等, 3=困难',
-    `category_id` BIGINT COMMENT '分类ID',
-    `paper_id` BIGINT COMMENT '所属试卷ID',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `category` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(100) NOT NULL COMMENT '分类名称',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `notice` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `title` VARCHAR(200) NOT NULL COMMENT '通知标题',
-    `content` TEXT COMMENT '通知内容',
-    `type` INT COMMENT '类型',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `invigilation_log` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `exam_id` BIGINT COMMENT '考试ID',
-    `user_id` BIGINT COMMENT '用户ID',
-    `username` VARCHAR(50) COMMENT '用户名',
-    `type` VARCHAR(50) COMMENT '异常类型',
-    `details` TEXT COMMENT '异常详情',
-    `status` INT DEFAULT 0 COMMENT '处理状态: 0=未处理, 1=已处理',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- ==================== online_exam_paper ====================
-CREATE TABLE IF NOT EXISTS `paper` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `title` VARCHAR(200) NOT NULL COMMENT '试卷名称',
-    `total_score` INT DEFAULT 100 COMMENT '总分',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `question` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `content` TEXT NOT NULL COMMENT '题目内容',
-    `option_a` VARCHAR(500) COMMENT '选项A',
-    `option_b` VARCHAR(500) COMMENT '选项B',
-    `option_c` VARCHAR(500) COMMENT '选项C',
-    `option_d` VARCHAR(500) COMMENT '选项D',
-    `answer` VARCHAR(500) COMMENT '答案',
-    `score` INT DEFAULT 0 COMMENT '分值',
-    `type` INT COMMENT '类型',
-    `difficulty` INT COMMENT '难度',
-    `category_id` BIGINT COMMENT '分类ID',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS `paper_question` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `paper_id` BIGINT NOT NULL COMMENT '试卷ID',
-    `question_id` BIGINT NOT NULL COMMENT '试题ID',
-    `sort` INT DEFAULT 0 COMMENT '排序'
-);
-
--- ==================== online_exam_scoring ====================
-CREATE TABLE IF NOT EXISTS `score` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `exam_id` BIGINT COMMENT '考试ID',
-    `user_id` BIGINT COMMENT '用户ID',
-    `total_score` INT DEFAULT 0 COMMENT '得分',
-    `is_pass` INT DEFAULT 0 COMMENT '是否通过: 0=未通过, 1=通过',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- ==================== online_exam_message ====================
-CREATE TABLE IF NOT EXISTS `message` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `user_id` BIGINT COMMENT '接收用户ID',
-    `title` VARCHAR(200) COMMENT '消息标题',
-    `content` TEXT COMMENT '消息内容',
-    `is_read` INT DEFAULT 0 COMMENT '是否已读: 0=未读, 1=已读',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- ==================== online_exam_invigilation ====================
-CREATE TABLE IF NOT EXISTS `warning_log` (
-    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-    `exam_id` BIGINT COMMENT '考试ID',
-    `user_id` BIGINT COMMENT '用户ID',
-    `warning_type` VARCHAR(50) COMMENT '警告类型',
-    `description` VARCHAR(500) COMMENT '描述',
-    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-</details>
+> 数据库包含：用户表、考试表、试题表、分类表、通知表、监考日志表、试卷表、试卷-试题关联表、成绩表、消息表、违规警告表，共 12 张表。
 
 ### 5. 配置数据库连接
 
