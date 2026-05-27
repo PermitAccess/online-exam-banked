@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.exam.common.core.Result;
 import com.exam.paper.entity.Question;
 import com.exam.paper.entity.Paper;
+import com.exam.paper.entity.PaperQuestion;
 import com.exam.paper.domain.PaperSolution;
 import com.exam.paper.domain.QuestionSlot;
 import com.exam.paper.mapper.QuestionMapper;
+import com.exam.paper.mapper.PaperQuestionMapper;
 import com.exam.paper.service.QuestionService;
 import com.exam.paper.service.PaperService;
 import org.optaplanner.core.api.solver.SolverJob;
@@ -34,6 +36,9 @@ public class PaperController {
 
     @Autowired
     private QuestionMapper questionMapper;
+
+    @Autowired
+    private PaperQuestionMapper paperQuestionMapper;
 
     // 注入 OptaPlanner 求解管理器
     @Autowired
@@ -67,8 +72,17 @@ public class PaperController {
 
         System.out.println(">>> 2. 最终决定抽取的题目数量：" + count);
 
-        // 3. 去数据库查题
-        List<Question> pool = questionService.list();
+        // 3. 去数据库查题（支持分类和题型筛选）
+        LambdaQueryWrapper<Question> qw = new LambdaQueryWrapper<>();
+        if (params.containsKey("categoryId") && params.get("categoryId") != null) {
+            qw.eq(Question::getCategoryId, Long.valueOf(params.get("categoryId").toString()));
+            System.out.println(">>> 筛选分类ID：" + params.get("categoryId"));
+        }
+        if (params.containsKey("type") && params.get("type") != null) {
+            qw.eq(Question::getType, Integer.valueOf(params.get("type").toString()));
+            System.out.println(">>> 筛选题型：" + params.get("type"));
+        }
+        List<Question> pool = questionService.list(qw);
         System.out.println(">>> 3. 从数据库实际查到的题目总数：" + pool.size());
 
         // 4. 精准报错拦截
@@ -107,6 +121,15 @@ public class PaperController {
             paper.setCreateTime(new Date());
             paperService.save(paper);
 
+            // 9.1 保存试卷-题目关联记录
+            for (int i = 0; i < selectedQuestions.size(); i++) {
+                PaperQuestion pq = new PaperQuestion();
+                pq.setPaperId(paper.getId());
+                pq.setQuestionId(selectedQuestions.get(i).getId());
+                pq.setSort(i + 1);
+                paperQuestionMapper.insert(pq);
+            }
+
             System.out.println(">>> 5. AI 组卷成功！最终得分：" + bestSolution.getScore());
             System.out.println("======================================");
 
@@ -123,11 +146,20 @@ public class PaperController {
     // =================================================================
 
     @GetMapping("/question/page")
-    public Result<Page<Question>> getQuestionPage(@RequestParam int current, @RequestParam int size, @RequestParam(required = false) String content) {
+    public Result<Page<Question>> getQuestionPage(@RequestParam int current, @RequestParam int size,
+            @RequestParam(required = false) String content,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Integer type) {
         Page<Question> page = new Page<>(current, size);
         LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
         if (content != null && !content.isEmpty()) {
             wrapper.like(Question::getContent, content);
+        }
+        if (categoryId != null) {
+            wrapper.eq(Question::getCategoryId, categoryId);
+        }
+        if (type != null) {
+            wrapper.eq(Question::getType, type);
         }
         wrapper.orderByDesc(Question::getCreateTime);
         return Result.success(questionService.page(page, wrapper));
@@ -139,6 +171,11 @@ public class PaperController {
         return success ? Result.success("保存成功") : Result.error(500, "保存失败");
     }
 
+    @GetMapping("/question/inner/{id}")
+    public Result<Question> getQuestionInfo(@PathVariable Long id) {
+        return Result.success(questionService.getById(id));
+    }
+
     @DeleteMapping("/question/{id}")
     public Result<String> deleteQuestion(@PathVariable Long id) {
         boolean success = questionService.removeById(id);
@@ -148,6 +185,27 @@ public class PaperController {
     @GetMapping("/list")
     public Result<List<Paper>> listPapers() {
         return Result.success(paperService.list());
+    }
+
+    @PostMapping("/save-generated")
+    public Result<String> saveGeneratedPaper(@RequestBody Map<String, Object> params) {
+        String title = (String) params.get("title");
+        List<Map<String, Object>> questions = (List<Map<String, Object>>) params.get("questions");
+        if (questions == null || questions.isEmpty()) {
+            return Result.error(400, "试卷题目不能为空");
+        }
+        Paper paper = new Paper();
+        paper.setTitle(title);
+        paper.setCreateTime(new Date());
+        paperService.save(paper);
+        for (int i = 0; i < questions.size(); i++) {
+            PaperQuestion pq = new PaperQuestion();
+            pq.setPaperId(paper.getId());
+            pq.setQuestionId(Long.valueOf(questions.get(i).get("id").toString()));
+            pq.setSort(i + 1);
+            paperQuestionMapper.insert(pq);
+        }
+        return Result.success("试卷保存成功");
     }
 
     @GetMapping("/content/{id}")

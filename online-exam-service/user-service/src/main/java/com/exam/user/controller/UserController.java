@@ -70,4 +70,15 @@ public class UserController {
 
     @GetMapping("/status")
     public Result<String> getStatus() { return Result.success("user-service 运行正常"); }
+
+    @GetMapping("/info")
+    public Result<User> getCurrentUser(@RequestHeader("Authorization") String authHeader) {
+        String token = authHeader.replace("Bearer ", "");
+        io.jsonwebtoken.Claims claims = com.exam.common.utils.JwtUtils.parseToken(token);
+        Long userId = claims.get("userId", Long.class);
+        User user = userService.getById(userId);
+        if (user == null) return Result.error(404, "用户不存在");
+        user.setPassword(null);
+        return Result.success(user);
+    }
 }

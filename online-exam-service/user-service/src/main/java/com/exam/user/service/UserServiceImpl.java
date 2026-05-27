@@ -36,8 +36,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 5. 【核心修复】将前端跳转所需的 role 封装进 Map 返回
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);
+        result.put("userId", user.getId());
         result.put("role", user.getRole());
         result.put("username", user.getUsername());
+        result.put("realName", user.getRealName());
 
         return result;
     }

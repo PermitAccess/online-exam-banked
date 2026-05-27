@@ -22,6 +22,18 @@ public class ExamController {
     @GetMapping("/list")
     public Result<List<Exam>> list() { return Result.success(examService.list()); }
 
+    @GetMapping("/info/{id}")
+    public Result<Exam> getExamInfo(@PathVariable Long id) {
+        Exam exam = examService.getById(id);
+        if (exam == null) return Result.error(404, "考试不存在");
+        return Result.success(exam);
+    }
+
+    @GetMapping("/inner/{id}")
+    public Result<Exam> getExamInner(@PathVariable Long id) {
+        return Result.success(examService.getById(id));
+    }
+
     @PostMapping("/save")
     public Result<String> save(@RequestBody Exam exam) {
         if (exam.getId() == null) { exam.setCreatorId(1L); exam.setCreateTime(new Date()); }

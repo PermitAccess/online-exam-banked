@@ -2,7 +2,19 @@ target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+*.class
+*.log
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
 .kotlin
+
+### Claude Code ###
+.claude/
+
+### Environment ###
+.env
+.env.local
+*.env
 
 ### IntelliJ IDEA ###
 .idea/modules.xml

@@ -15,6 +15,11 @@
 
     <modules>
         <module>user-service</module>
+        <module>exam-service</module>
+        <module>paper-service</module>
+        <module>scoring-service</module>
+        <module>message-service</module>
+        <module>invigilation-service</module>
     </modules>
 
 </project>

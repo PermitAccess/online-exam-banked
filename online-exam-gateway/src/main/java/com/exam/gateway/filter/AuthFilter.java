@@ -1,6 +1,7 @@
 package com.exam.gateway.filter;
 
 import com.exam.common.utils.JwtUtils;
+import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -53,14 +54,22 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
         try {
             // 4. 提取真实的 JWT 字符串并解析校验
-            // Bearer 占 6 位，空格占 1 位，所以从第 7 位开始截取
             String actualToken = token.substring(7);
-            JwtUtils.parseToken(actualToken);
+            Claims claims = JwtUtils.parseToken(actualToken);
 
-            // 如果解析成功，不做拦截，继续流转到下游微服务
-            return chain.filter(exchange);
+            // 5. 将用户信息写入请求头，转发给下游微服务
+            Object userId = claims.get("userId");
+            Object username = claims.get("username");
+            Object role = claims.get("role");
+
+            ServerHttpRequest modifiedRequest = request.mutate()
+                    .header("X-User-Id", userId != null ? userId.toString() : "")
+                    .header("X-Username", username != null ? username.toString() : "")
+                    .header("X-Role", role != null ? role.toString() : "")
+                    .build();
+
+            return chain.filter(exchange.mutate().request(modifiedRequest).build());
         } catch (Exception e) {
-        // 改成这样，能看到具体的错误类名（比如 SignatureException）
         log.error("Token解析失败，具体原因: ", e);
         return unAuthorizedResponse(exchange, "登录已过期或Token无效");
         }

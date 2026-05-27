@@ -12,6 +12,7 @@ public class InvigilationLog {
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long examId;
+    private Long userId;
     private String username;
     private String type;
     private String details;

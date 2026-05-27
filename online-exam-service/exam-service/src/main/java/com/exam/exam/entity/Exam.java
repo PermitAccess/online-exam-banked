@@ -30,6 +30,10 @@ public class Exam {
 
     private Integer totalScore;
 
+    private Integer maxAttempts;
+
+    private Integer duration;
+
     private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
